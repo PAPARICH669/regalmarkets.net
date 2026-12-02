@@ -20,9 +20,18 @@ class Kernel extends ConsoleKernel
         // Maintenance window open/close
         $schedule->command('maintenance:sync')->dailyAt('00:00')->timezone($tz);
 
-        // At 07:01: pay daily commission FIRST, then close the maintenance window
-        // (login re-opens) so members log in to already-updated balances.
-        $schedule->command('roi:run')->dailyAt('07:01')->timezone($tz)->withoutOverlapping();
+        // Daily commission runs at 00:05 — inside the maintenance window (opened at
+        // 00:00 above), so balances update while there is no member activity. Several
+        // same-day catch-up retries follow; roi:run is idempotent (RoiLog guards per
+        // package+date, so no double-pay), so a missed exact minute from a server-load
+        // spike (as on 2026-12-03) self-heals. withoutOverlapping(10) auto-expires the
+        // lock after 10 min so a stalled run never blocks the later retries.
+        foreach (['00:05', '00:25', '00:45', '01:05', '01:30', '02:00'] as $roiAt) {
+            $schedule->command('roi:run')->dailyAt($roiAt)->timezone($tz)->withoutOverlapping(10);
+        }
+
+        // Maintenance window closes at 07:01 (login re-opens) so members return to
+        // already-updated balances; ranks recompute shortly after.
         $schedule->command('maintenance:sync')->dailyAt('07:01')->timezone($tz);
         $schedule->command('rank:update')->dailyAt('07:10')->timezone($tz)->withoutOverlapping();
 
