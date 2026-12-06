@@ -41,13 +41,20 @@ class AdminWithdrawalController extends Controller
         if ($wasPending && $withdrawal->status === 'approved') {
             try {
                 $u = $withdrawal->user;
+                $isSwap = $withdrawal->coin && strtoupper($withdrawal->coin) !== 'USDT';
+                $coinAmount = $isSwap
+                    ? rtrim(rtrim(number_format((float) ($withdrawal->coin_amount_actual ?: $withdrawal->coin_amount_est), 12, '.', ''), '0'), '.')
+                    : null;
                 app(\App\Services\MailService::class)->sendWithdrawalApproved(
                     $u->email,
                     $u->name ?: $u->username,
                     number_format((float) $withdrawal->amount, 2),
                     number_format((float) $withdrawal->net_amount, 2),
-                    $withdrawal->wallet_address,
-                    $withdrawal->txid
+                    $isSwap ? ($withdrawal->coin_address ?: $withdrawal->wallet_address) : $withdrawal->wallet_address,
+                    $withdrawal->txid,
+                    $withdrawal->coin ?: 'USDT',
+                    $coinAmount,
+                    $withdrawal->network
                 );
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Withdrawal approved email failed: ' . $e->getMessage());

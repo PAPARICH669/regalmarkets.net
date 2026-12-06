@@ -113,21 +113,44 @@ class MailService
         return $this->send($toEmail, $toName, 'Your KYC is verified — Regal Markets', $this->shell('KYC Verified', $inner));
     }
 
-    /** Withdrawal approved/paid notification. */
-    public function sendWithdrawalApproved(string $toEmail, ?string $toName, string $amount, string $net, string $address, ?string $txid = null): bool
+    /**
+     * Withdrawal approved/paid notification. Coin-aware: a USDT withdrawal shows
+     * the net USDT; a coin swap (SOL/BTC/ETH/XAUT) shows the coin amount received
+     * and the network it was sent on. For a swap, pass $coin, $coinAmount and
+     * $network; omit them (or $coin = 'USDT') for a plain USDT withdrawal.
+     */
+    public function sendWithdrawalApproved(string $toEmail, ?string $toName, string $amount, string $net, string $address, ?string $txid = null, ?string $coin = null, ?string $coinAmount = null, ?string $network = null): bool
     {
         $name   = $toName ?: 'there';
         $txRow  = $txid ? "<tr><td style=\"padding:4px 0;color:#9fb1d4\">TxID</td><td style=\"padding:4px 0;text-align:right;word-break:break-all\">{$txid}</td></tr>" : '';
+
+        $isSwap = $coin && strtoupper($coin) !== 'USDT' && $coinAmount !== null && $coinAmount !== '';
+        if ($isSwap) {
+            $coinU    = strtoupper($coin);
+            $netLabel = match (strtoupper((string) $network)) {
+                'SOL'   => 'Solana',
+                'BTC'   => 'Bitcoin',
+                'ERC20' => 'Ethereum (ERC20)',
+                'BEP20' => 'BEP20 (BSC)',
+                default => $network ?: 'BEP20 (BSC)',
+            };
+            $receivedRow = "<tr><td style=\"padding:4px 0;color:#9fb1d4\">Received</td><td style=\"padding:4px 0;text-align:right;color:#e7c873;font-weight:bold\">{$coinAmount} {$coinU}</td></tr>";
+            $sentText    = "Funds were sent as <b>{$coinAmount} {$coinU}</b> on the {$netLabel} network. Allow a few minutes for on-chain confirmation.";
+        } else {
+            $receivedRow = "<tr><td style=\"padding:4px 0;color:#9fb1d4\">Received (net)</td><td style=\"padding:4px 0;text-align:right;color:#e7c873;font-weight:bold\">{$net} USDT</td></tr>";
+            $sentText    = "Funds were sent to your BEP20 (BSC) USDT address. Allow a few minutes for on-chain confirmation.";
+        }
+
         $inner  = <<<HTML
         <p style="margin:0 0 14px;color:#9fb1d4">Hi {$name},</p>
         <p style="margin:0 0 14px">🏧 Your withdrawal has been <b style="color:#e7c873">approved and processed</b>.</p>
         <table style="width:100%;border-collapse:collapse;margin:0 0 8px;font-size:14px">
           <tr><td style="padding:4px 0;color:#9fb1d4">Amount</td><td style="padding:4px 0;text-align:right">{$amount} USDT</td></tr>
-          <tr><td style="padding:4px 0;color:#9fb1d4">Received (net)</td><td style="padding:4px 0;text-align:right;color:#e7c873;font-weight:bold">{$net} USDT</td></tr>
+          {$receivedRow}
           <tr><td style="padding:4px 0;color:#9fb1d4">To address</td><td style="padding:4px 0;text-align:right;word-break:break-all">{$address}</td></tr>
           {$txRow}
         </table>
-        <p style="margin:0 0 14px;color:#9fb1d4">Funds were sent to your BEP20 (BSC) USDT address. Allow a few minutes for on-chain confirmation.</p>
+        <p style="margin:0 0 14px;color:#9fb1d4">{$sentText}</p>
         HTML;
 
         return $this->send($toEmail, $toName, 'Withdrawal approved — Regal Markets', $this->shell('Withdrawal Successful', $inner));
