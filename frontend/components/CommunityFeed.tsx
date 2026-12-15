@@ -45,6 +45,40 @@ export default function CommunityFeed() {
 
   if (items.length === 0) return null;
 
+  const animate = items.length >= 5; // enough rows to scroll meaningfully
+  const dur = Math.max(24, items.length * 4); // ~4s per row, gentle
+  const row = (a: Activity, key: string) => (
+    <div
+      key={key}
+      className={`flex items-center gap-3 bg-black/30 rounded-lg px-3 py-2.5 mb-2 border-l-[3px] ${a.type === "fund" ? "border-emerald-400/70" : a.type === "withdrawal" ? "border-sky-400/70" : "border-gold"}`}
+    >
+      <span className="text-2xl shrink-0">{flagEmoji(a.country) || "🌐"}</span>
+      <div className="flex-1 min-w-0">
+        {a.type === "fund" ? (
+          <p className="text-sm truncate">
+            <b className="gold-text">{a.username}</b> funded{" "}
+            <b className="text-emerald-400">{usdt(a.amount ?? 0)}</b>
+          </p>
+        ) : a.type === "withdrawal" ? (
+          <p className="text-sm truncate">
+            <b className="gold-text">{a.username}</b> withdraw{" "}
+            <b className="text-sky-400">
+              {a.coin && a.coin !== "USDT" ? `${fmtCoin(a.coin_amount ?? 0)} ${a.coin}` : usdt(a.amount ?? 0)}
+            </b>
+          </p>
+        ) : (
+          <p className="text-sm truncate">
+            <b className="gold-text">{a.username}</b> reached{" "}
+            <span className="text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded border border-[var(--line)] text-gold-light bg-gold-light/10">
+              {a.rank}
+            </span>
+          </p>
+        )}
+        <p className="text-[11px] text-muted">{ago(a.at)}</p>
+      </div>
+    </div>
+  );
+
   return (
     <div className="glass p-6">
       <h3 className="font-semibold flex items-center gap-2">
@@ -52,39 +86,18 @@ export default function CommunityFeed() {
       </h3>
       <p className="text-xs text-muted mt-1">Member funding, withdrawals &amp; rank achievements — last 7 days 🎉</p>
 
-      <div className="mt-4 space-y-2 max-h-96 overflow-y-auto">
-        {items.map((a, i) => (
-          <div
-            key={`${a.username}-${a.at}-${i}`}
-            className={`flex items-center gap-3 bg-black/30 rounded-lg px-3 py-2.5 border-l-[3px] ${a.type === "fund" ? "border-emerald-400/70" : a.type === "withdrawal" ? "border-sky-400/70" : "border-gold"}`}
-          >
-            <span className="text-2xl shrink-0">{flagEmoji(a.country) || "🌐"}</span>
-            <div className="flex-1 min-w-0">
-              {a.type === "fund" ? (
-                <p className="text-sm truncate">
-                  <b className="gold-text">{a.username}</b> funded{" "}
-                  <b className="text-emerald-400">{usdt(a.amount ?? 0)}</b>
-                </p>
-              ) : a.type === "withdrawal" ? (
-                <p className="text-sm truncate">
-                  <b className="gold-text">{a.username}</b> withdraw{" "}
-                  <b className="text-sky-400">
-                    {a.coin && a.coin !== "USDT" ? `${fmtCoin(a.coin_amount ?? 0)} ${a.coin}` : usdt(a.amount ?? 0)}
-                  </b>
-                </p>
-              ) : (
-                <p className="text-sm truncate">
-                  <b className="gold-text">{a.username}</b> reached{" "}
-                  <span className="text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded border border-[var(--line)] text-gold-light bg-gold-light/10">
-                    {a.rank}
-                  </span>
-                </p>
-              )}
-              <p className="text-[11px] text-muted">{ago(a.at)}</p>
-            </div>
+      {animate ? (
+        <div className="feed-viewport mt-4 h-96">
+          <div className="feed-marquee" style={{ animationDuration: `${dur}s` }}>
+            {items.map((a, i) => row(a, `${a.username}-${a.at}-${i}`))}
+            {items.map((a, i) => row(a, `${a.username}-${a.at}-d${i}`))}
           </div>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div className="mt-4 max-h-96 overflow-y-auto">
+          {items.map((a, i) => row(a, `${a.username}-${a.at}-${i}`))}
+        </div>
+      )}
     </div>
   );
 }

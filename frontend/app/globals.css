@@ -156,3 +156,12 @@ select option {
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(201, 162, 39, 0.3); border-radius: 9px; }
+
+/* Auto-scrolling feed (marquee). The track renders its items twice; translating
+   it up by -50% lands exactly on the second copy, so the loop is seamless.
+   Pause on hover so it can be read; disabled under reduced-motion. */
+.feed-viewport { overflow: hidden; }
+.feed-marquee { animation: feed-scroll var(--feed-dur, 40s) linear infinite; will-change: transform; }
+.feed-viewport:hover .feed-marquee { animation-play-state: paused; }
+@keyframes feed-scroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@media (prefers-reduced-motion: reduce) { .feed-marquee { animation: none; } }

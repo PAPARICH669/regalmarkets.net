@@ -26,6 +26,18 @@ export default function WelcomeFeed() {
     return () => clearInterval(id);
   }, []);
 
+  const animate = items.length >= 5; // enough rows to scroll meaningfully
+  const dur = Math.max(24, items.length * 4); // ~4s per row, gentle
+  const row = (m: NewMember, key: string) => (
+    <div key={key} className="flex items-center gap-3 bg-black/30 rounded-lg px-3 py-2.5 mb-2">
+      <span className="text-2xl shrink-0">{flagEmoji(m.country)}</span>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm truncate">Welcome, <b className="gold-text">{m.username}</b>! 👋</p>
+        <p className="text-[11px] text-muted">{ago(m.created_at)}</p>
+      </div>
+    </div>
+  );
+
   return (
     <div className="glass p-6">
       <h3 className="font-semibold flex items-center gap-2">
@@ -33,20 +45,20 @@ export default function WelcomeFeed() {
       </h3>
       <p className="text-xs text-muted mt-1">Fresh registrations joining Regal Markets — live! 🎉</p>
 
-      <div className="mt-4 space-y-2 max-h-72 overflow-y-auto">
-        {items.map((m, i) => (
-          <div key={`${m.username}-${i}`} className="flex items-center gap-3 bg-black/30 rounded-lg px-3 py-2.5">
-            <span className="text-2xl shrink-0">{flagEmoji(m.country)}</span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm truncate">Welcome, <b className="gold-text">{m.username}</b>! 👋</p>
-              <p className="text-[11px] text-muted">{ago(m.created_at)}</p>
-            </div>
+      {items.length === 0 ? (
+        <p className="mt-4 text-sm text-muted text-center py-4">No new members yet — invite your team! 🚀</p>
+      ) : animate ? (
+        <div className="feed-viewport mt-4 h-72">
+          <div className="feed-marquee" style={{ animationDuration: `${dur}s` }}>
+            {items.map((m, i) => row(m, `${m.username}-${i}`))}
+            {items.map((m, i) => row(m, `${m.username}-d${i}`))}
           </div>
-        ))}
-        {items.length === 0 && (
-          <p className="text-sm text-muted text-center py-4">No new members yet — invite your team! 🚀</p>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="mt-4 max-h-72 overflow-y-auto">
+          {items.map((m, i) => row(m, `${m.username}-${i}`))}
+        </div>
+      )}
     </div>
   );
 }
