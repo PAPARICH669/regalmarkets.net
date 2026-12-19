@@ -37,6 +37,15 @@ export default function AdminWithdrawals() {
   const [rejecting, setRejecting] = useState<Withdrawal | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  async function copyAddr(text: string, key: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
+      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500);
+    } catch { /* clipboard blocked — ignore */ }
+  }
 
   const load = useCallback(() => {
     api.get(`/admin/withdrawals${filter ? `?status=${filter}` : ""}`).then((r) => setItems(r.data.data)).catch((e) => setError(apiError(e)));
@@ -98,7 +107,17 @@ export default function AdminWithdrawals() {
                     </div>
                   ) : usdt(w.net_amount)}
                 </td>
-                <td className="text-xs text-muted truncate max-w-[140px]">{w.coin_address || w.wallet_address}</td>
+                <td>
+                  {(w.coin_address || w.wallet_address) ? (
+                    <div className="flex items-start gap-2 max-w-[280px]">
+                      <span className="font-mono text-[11px] break-all text-muted flex-1">{w.coin_address || w.wallet_address}</span>
+                      <button type="button" onClick={() => copyAddr(w.coin_address || w.wallet_address, `t${w.id}`)}
+                        className="shrink-0 text-[11px] px-2 py-1 rounded border border-[var(--line)] text-gold-light hover:bg-gold-light/10">
+                        {copied === `t${w.id}` ? "✓" : "Copy"}
+                      </button>
+                    </div>
+                  ) : <span className="text-xs text-muted">—</span>}
+                </td>
                 <td><StatusPill status={w.status} /></td>
                 <td>
                   {w.status === "pending" ? (
@@ -145,8 +164,14 @@ export default function AdminWithdrawals() {
                 )}
               </div>
               <div>
-                <span className="text-xs text-muted">Payout address ({confirming.network || "BEP20"})</span>
-                <div className="font-mono text-xs break-all bg-black/30 rounded-lg p-2 mt-1">{confirming.coin_address || confirming.wallet_address}</div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted">Payout address ({confirming.network || "BEP20"})</span>
+                  <button type="button" onClick={() => copyAddr(confirming.coin_address || confirming.wallet_address, "modal")}
+                    className="text-[11px] px-2 py-1 rounded border border-[var(--line)] text-gold-light hover:bg-gold-light/10">
+                    {copied === "modal" ? "✓ Copied" : "Copy"}
+                  </button>
+                </div>
+                <div className="font-mono text-xs break-all bg-black/30 rounded-lg p-2 mt-1 select-all">{confirming.coin_address || confirming.wallet_address}</div>
               </div>
               {isSwap(confirming) && (
                 <div>
