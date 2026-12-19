@@ -33,11 +33,13 @@ class AdminMemberController extends Controller
         return $q->paginate(20);
     }
 
-    /** Aggregate for the Members page header: total fund across all real members. */
+    /** Aggregate for the Members page header. "Total Fund" here means lifetime
+     *  capital funded (total_invested), which — unlike the total_fund column —
+     *  counts funding from any source and never drops when a package completes. */
     public function summary()
     {
         return response()->json([
-            'total_fund'   => (float) User::where('is_dummy', false)->sum('total_fund'),
+            'total_fund'   => (float) User::where('is_dummy', false)->sum('total_invested'),
             'member_count' => (int) User::where('is_dummy', false)->count(),
         ]);
     }

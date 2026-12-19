@@ -158,7 +158,7 @@ export default function AdminMembers() {
 
               {/* Wallets */}
               <div className="grid grid-cols-3 gap-2">
-                <WCard k="Total Fund" v={usdt(sel.total_fund)} cls="text-gold-light" />
+                <WCard k="Total Fund" v={usdt(sel.total_invested)} cls="text-gold-light" />
                 <WCard k="A-Wallet" v={wallets ? usdt(wallets.A) : "…"} />
                 <WCard k="E-Wallet" v={wallets ? usdt(wallets.E) : "…"} cls="text-green-400" />
               </div>
