@@ -107,13 +107,13 @@ export default function AdminWithdrawals() {
                     </div>
                   ) : usdt(w.net_amount)}
                 </td>
-                <td>
+                <td className="px-4 py-3">
                   {(w.coin_address || w.wallet_address) ? (
-                    <div className="flex items-start gap-2 max-w-[280px]">
-                      <span className="font-mono text-[11px] break-all text-muted flex-1">{w.coin_address || w.wallet_address}</span>
+                    <div className="max-w-[240px]">
+                      <div className="font-mono text-[11px] text-muted whitespace-nowrap overflow-x-auto pb-1">{w.coin_address || w.wallet_address}</div>
                       <button type="button" onClick={() => copyAddr(w.coin_address || w.wallet_address, `t${w.id}`)}
-                        className="shrink-0 text-[11px] px-2 py-1 rounded border border-[var(--line)] text-gold-light hover:bg-gold-light/10">
-                        {copied === `t${w.id}` ? "✓" : "Copy"}
+                        className="mt-1 text-[11px] px-2 py-1 rounded border border-[var(--line)] text-gold-light hover:bg-gold-light/10">
+                        {copied === `t${w.id}` ? "✓ Copied" : "Copy"}
                       </button>
                     </div>
                   ) : <span className="text-xs text-muted">—</span>}
@@ -164,14 +164,12 @@ export default function AdminWithdrawals() {
                 )}
               </div>
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted">Payout address ({confirming.network || "BEP20"})</span>
-                  <button type="button" onClick={() => copyAddr(confirming.coin_address || confirming.wallet_address, "modal")}
-                    className="text-[11px] px-2 py-1 rounded border border-[var(--line)] text-gold-light hover:bg-gold-light/10">
-                    {copied === "modal" ? "✓ Copied" : "Copy"}
-                  </button>
-                </div>
-                <div className="font-mono text-xs break-all bg-black/30 rounded-lg p-2 mt-1 select-all">{confirming.coin_address || confirming.wallet_address}</div>
+                <span className="text-xs text-muted">Payout address ({confirming.network || "BEP20"})</span>
+                <div className="font-mono text-xs whitespace-nowrap overflow-x-auto bg-black/30 rounded-lg p-2 mt-1 select-all">{confirming.coin_address || confirming.wallet_address}</div>
+                <button type="button" onClick={() => copyAddr(confirming.coin_address || confirming.wallet_address, "modal")}
+                  className="mt-2 text-[11px] px-2 py-1 rounded border border-[var(--line)] text-gold-light hover:bg-gold-light/10">
+                  {copied === "modal" ? "✓ Copied" : "Copy address"}
+                </button>
               </div>
               {isSwap(confirming) && (
                 <div>
