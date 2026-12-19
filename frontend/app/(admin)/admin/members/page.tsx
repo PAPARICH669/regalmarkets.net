@@ -25,6 +25,7 @@ export default function AdminMembers() {
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
+  const [summary, setSummary] = useState<{ total_fund: number; member_count: number } | null>(null);
 
   // Detail modal
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -37,7 +38,11 @@ export default function AdminMembers() {
     () => api.get(`/admin/members${search ? `?search=${encodeURIComponent(search)}` : ""}`).then((r) => setItems(r.data.data)),
     [search]
   );
-  useEffect(() => { load(); if (isAdmin) api.get("/ranks").then((r) => setRanks(r.data)); }, [load, isAdmin]);
+  useEffect(() => {
+    load();
+    api.get("/admin/members-summary").then((r) => setSummary(r.data)).catch(() => { /* ignore */ });
+    if (isAdmin) api.get("/ranks").then((r) => setRanks(r.data));
+  }, [load, isAdmin]);
 
   const refreshDetail = useCallback(async (id: number | null) => {
     if (!id) return;
@@ -105,6 +110,16 @@ export default function AdminMembers() {
         <input className="input-field w-64" placeholder="Search username/email/phone…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       {error && !sel && <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">{error}</div>}
+
+      {summary && (
+        <div className="glass p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs uppercase tracking-wide text-muted">Total Fund — all members</div>
+            <div className="text-[11px] text-muted mt-0.5">{summary.member_count.toLocaleString()} members</div>
+          </div>
+          <div className="text-2xl font-bold gold-text tabular-nums">{usdt(summary.total_fund)}</div>
+        </div>
+      )}
 
       {/* Username list — click a row for full detail */}
       <div className="glass overflow-hidden">

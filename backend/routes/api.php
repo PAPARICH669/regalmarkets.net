@@ -122,6 +122,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/change-requests', [AdminMemberController::class, 'changeRequests']);
         Route::post('/change-requests/{changeRequest}/approve', [AdminMemberController::class, 'approveChange']);
         Route::post('/change-requests/{changeRequest}/reject', [AdminMemberController::class, 'rejectChange']);
+        Route::get('/members-summary', [AdminMemberController::class, 'summary']);
         Route::get('/members', [AdminMemberController::class, 'index']);
         Route::get('/members/{user}', [AdminMemberController::class, 'show']);
         Route::post('/members/{user}/contact', [AdminMemberController::class, 'editContact']);

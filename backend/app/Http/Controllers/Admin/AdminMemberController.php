@@ -33,6 +33,15 @@ class AdminMemberController extends Controller
         return $q->paginate(20);
     }
 
+    /** Aggregate for the Members page header: total fund across all real members. */
+    public function summary()
+    {
+        return response()->json([
+            'total_fund'   => (float) User::where('is_dummy', false)->sum('total_fund'),
+            'member_count' => (int) User::where('is_dummy', false)->count(),
+        ]);
+    }
+
     /** Pending counts for the admin/staff notification badges (verify + approvals). */
     public function pendingCounts()
     {
