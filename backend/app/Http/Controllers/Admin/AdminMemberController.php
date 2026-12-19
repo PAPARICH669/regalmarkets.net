@@ -120,6 +120,39 @@ class AdminMemberController extends Controller
         return response()->json(['message' => $user->is_frozen ? 'Member frozen.' : 'Member unfrozen.', 'user' => $user]);
     }
 
+    /** Move a member under a new sponsor (by username or referral code). Guards against
+     *  self-sponsoring and against placing the member under its own downline (a loop). */
+    public function changeSponsor(Request $request, User $user)
+    {
+        $data = $request->validate(['sponsor' => ['required', 'string', 'max:60']]);
+        $ref = trim($data['sponsor']);
+        $sponsor = User::where('username', $ref)->orWhere('referral_code', $ref)->first();
+        if (! $sponsor) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['sponsor' => 'Sponsor not found (username or referral code).']);
+        }
+        if ($sponsor->id === $user->id) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['sponsor' => 'A member cannot sponsor themselves.']);
+        }
+        // Cycle check: the new sponsor must not sit inside the member's own subtree.
+        $children = [];
+        foreach (User::select('id', 'sponsor_id')->get() as $u) {
+            $children[$u->sponsor_id][] = $u->id;
+        }
+        $subtree = [];
+        $stack = [$user->id];
+        while ($stack) {
+            $n = array_pop($stack);
+            foreach ($children[$n] ?? [] as $c) { $subtree[] = $c; $stack[] = $c; }
+        }
+        if (in_array($sponsor->id, $subtree, true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['sponsor' => "@{$sponsor->username} is in this member's downline — that would create a loop."]);
+        }
+        $old = $user->sponsor?->username;
+        $user->update(['sponsor_id' => $sponsor->id]);
+        $this->audit->log($request, 'member.change_sponsor', $user, ['from' => $old, 'to' => $sponsor->username]);
+        return response()->json(['message' => "Sponsor changed to @{$sponsor->username}.", 'sponsor' => ['id' => $sponsor->id, 'username' => $sponsor->username]]);
+    }
+
     public function adjustWallet(Request $request, User $user)
     {
         $data = $request->validate([

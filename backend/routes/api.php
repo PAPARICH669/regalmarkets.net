@@ -149,6 +149,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
             Route::get('/members/{user}/tree', [AdminMemberController::class, 'tree']);
             Route::post('/members/{user}/freeze', [AdminMemberController::class, 'freeze']);
+            Route::post('/members/{user}/sponsor', [AdminMemberController::class, 'changeSponsor']);
             Route::post('/members/{user}/adjust-wallet', [AdminMemberController::class, 'adjustWallet']);
             Route::post('/members/{user}/rank', [AdminMemberController::class, 'editRank']);
             Route::post('/members/{user}/matching-rank', [AdminMemberController::class, 'setMatchingRank']);
