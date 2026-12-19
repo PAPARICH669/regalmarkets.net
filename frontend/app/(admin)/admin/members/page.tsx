@@ -16,6 +16,11 @@ interface Member {
   matching_rank_id?: number | null; matching_rank?: { id: number; name: string } | null;
 }
 interface Rank { id: number; name: string; }
+interface Contract {
+  id: number; principal: string; total_return: string; total_paid: string;
+  daily_roi_percent: string; status: string; source: string;
+  activated_at: string | null; completed_at: string | null;
+}
 
 export default function AdminMembers() {
   const me = useAuth((s) => s.user);
@@ -26,6 +31,7 @@ export default function AdminMembers() {
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [summary, setSummary] = useState<{ total_fund: number; member_count: number } | null>(null);
+  const [contracts, setContracts] = useState<{ username: string; items: Contract[] } | null>(null);
 
   // Detail modal
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -102,6 +108,11 @@ export default function AdminMembers() {
     if (!sel) return; const v = sponsorInput.trim(); if (!v) return;
     run(() => api.post(`/admin/members/${sel.id}/sponsor`, { sponsor: v }), "Sponsor updated.");
   }
+  async function openContracts(m: Member) {
+    setError("");
+    try { const { data } = await api.get(`/admin/members/${m.id}/contracts`); setContracts({ username: m.username, items: data }); }
+    catch (e) { setError(apiError(e)); }
+  }
 
   return (
     <div className="space-y-5">
@@ -163,6 +174,8 @@ export default function AdminMembers() {
                 <WCard k="E-Wallet" v={wallets ? usdt(wallets.E) : "…"} cls="text-green-400" />
               </div>
 
+              <button onClick={() => openContracts(sel)} className="w-full btn-ghost py-2 text-sm">📜 Smart Contracts</button>
+
               <Row k="Rank" v={
                 isAdmin ? (
                   <select className="bg-[var(--surface-2)] border border-[var(--line)] rounded px-2 py-1 text-xs" value={sel.rank?.id ?? ""} onChange={(e) => setRank(sel, Number(e.target.value))}>
@@ -218,6 +231,51 @@ export default function AdminMembers() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Smart Contracts grid */}
+      {contracts && (
+        <div className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4" onClick={(e) => { if (e.target === e.currentTarget) setContracts(null); }}>
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+            <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--line)] sticky top-0 bg-[var(--surface)]">
+              <span className="font-semibold flex-1">📜 Smart Contracts — <span className="text-gold-light">{contracts.username}</span></span>
+              <button onClick={() => setContracts(null)} aria-label="Close" className="btn-ghost p-2"><X size={16} /></button>
+            </div>
+            <div className="p-4">
+              <div className="text-xs text-muted mb-3">
+                {contracts.items.filter((c) => c.status === "active").length} belum habis ·{" "}
+                {contracts.items.filter((c) => c.status === "completed").length} dah habis
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {contracts.items.map((c) => {
+                  const paid = Number(c.total_paid), ret = Number(c.total_return) || 1;
+                  const pct = Math.min(100, Math.round((paid / ret) * 100));
+                  const done = c.status === "completed";
+                  return (
+                    <div key={c.id} className={`rounded-xl border p-3 ${done ? "border-gold/40 bg-gold-light/5" : "border-emerald-400/30 bg-black/20"}`}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted">Contract #{c.id}</span>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${done ? "bg-gold-light/15 text-gold-light" : "bg-emerald-500/15 text-emerald-300"}`}>{done ? "Dah habis" : "Belum habis"}</span>
+                      </div>
+                      <div className="text-xl font-bold gold-text mt-1 tabular-nums">{usdt(c.principal)}</div>
+                      <div className="mt-2 h-2 rounded-full bg-black/40 overflow-hidden">
+                        <div className={done ? "h-full bg-gold" : "h-full bg-emerald-400"} style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="flex justify-between text-[11px] text-muted mt-1 tabular-nums">
+                        <span>Paid {usdt(c.total_paid)}</span><span>/ {usdt(c.total_return)} (200%)</span>
+                      </div>
+                      <div className="text-[11px] text-muted mt-1">
+                        {Number(c.daily_roi_percent)}% daily · {c.activated_at ? String(c.activated_at).slice(0, 10) : "—"}
+                        {done && c.completed_at ? ` → done ${String(c.completed_at).slice(0, 10)}` : ""}
+                      </div>
+                    </div>
+                  );
+                })}
+                {contracts.items.length === 0 && <div className="sm:col-span-2 text-center text-muted py-6">No contracts.</div>}
+              </div>
             </div>
           </div>
         </div>

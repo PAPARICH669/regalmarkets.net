@@ -125,6 +125,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/members-summary', [AdminMemberController::class, 'summary']);
         Route::get('/members', [AdminMemberController::class, 'index']);
         Route::get('/members/{user}', [AdminMemberController::class, 'show']);
+        Route::get('/members/{user}/contracts', [AdminMemberController::class, 'contracts']);
         Route::post('/members/{user}/contact', [AdminMemberController::class, 'editContact']);
         Route::get('/kyc', [AdminMemberController::class, 'kycList']);
         Route::get('/members/{user}/kyc-document', [AdminMemberController::class, 'kycDocument']);

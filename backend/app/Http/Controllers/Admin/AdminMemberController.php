@@ -124,6 +124,15 @@ class AdminMemberController extends Controller
         ]);
     }
 
+    /** A member's investment packages ("smart contracts"): active (not yet 200%) and completed. */
+    public function contracts(User $user)
+    {
+        return response()->json(
+            \App\Models\InvestmentPackage::where('user_id', $user->id)->orderByDesc('id')
+                ->get(['id', 'principal', 'total_return', 'total_paid', 'daily_roi_percent', 'status', 'source', 'activated_at', 'completed_at'])
+        );
+    }
+
     public function freeze(Request $request, User $user)
     {
         $user->update(['is_frozen' => ! $user->is_frozen]);
